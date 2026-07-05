@@ -27,6 +27,7 @@ export function useSandbox() {
         setPartsCount(parts);
       },
       playTone: (freq, vol, type) => audio.playTone(freq, vol, type),
+      playBlast: (freq, intensity) => audio.playBlast(freq, intensity),
       onPointerDown: () => setShowHelp(false),
     });
 
