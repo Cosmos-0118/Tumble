@@ -42,6 +42,7 @@ export function useSandbox() {
       physicsEngineRef.current = null;
       audioEngineRef.current = null;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

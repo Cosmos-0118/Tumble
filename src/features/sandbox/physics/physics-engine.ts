@@ -25,6 +25,12 @@ const BLAST_SPEED = 30;
 const BLAST_MED_SPEED = 18;
 const BLAST_COOLDOWN = 350;
 const CORNER_PROXIMITY = 40;
+const WORLD_W = 1600;
+const WORLD_H = 900;
+const BALL_RADIUS = 16;
+const BALL_MASS = 0.003;
+const MIN_SOUND_GAP = 24;
+const MIN_IMPACT_SPEED = 0.35;
 
 function ballRestitution(type: BallType): number {
   if (type === "perfect") return 1.0;
@@ -62,14 +68,22 @@ export class PhysicsEngine {
   private ballCountSeq = 0;
   private groupCounter = 1;
 
-  private readonly WORLD_W = 1600;
-  private readonly WORLD_H = 900;
-  private readonly BALL_RADIUS = 16;
-  private readonly BALL_MASS = 0.003;
-  private readonly MIN_SOUND_GAP = 24;
-  private readonly MIN_IMPACT_SPEED = 0.35;
+  private selectedBodies: Matter.Body[] | null = null;
+  private selectAnchor: {
+    x: number;
+    y: number;
+    bodies: { body: Matter.Body; ox: number; oy: number }[];
+  } | null = null;
+  private rotateAnchor: {
+    cx: number;
+    cy: number;
+    startAngle: number;
+    bodies: { body: Matter.Body; startBodyAngle: number; ox: number; oy: number }[];
+  } | null = null;
+  private destroyed = false;
 
   private walls: Matter.Body[] = [];
+
   private intervalId: number | null = null;
   private lastBlastAt = 0;
   private particles: BlastParticle[] = [];
@@ -142,6 +156,40 @@ export class PhysicsEngine {
     this.canvas.addEventListener("pointermove", this.handlePointerMove);
     window.addEventListener("pointerup", this.handlePointerUp);
     window.addEventListener("resize", this.handleResize);
+  }
+
+  private updateCounts() {
+    const bodies = Matter.Composite.allBodies(this.engine.world);
+    const balls = bodies.filter((b) => b.label === "ball").length;
+    const parts = bodies.filter(
+      (b) => b.label !== "ball" && b.label !== "wall" && b.label !== "particle",
+    ).length;
+    this.options.onCountsChange(balls, parts);
+  }
+
+  private getPos(ev: PointerEvent) {
+    const rect = this.canvas.getBoundingClientRect();
+    const x = ev.clientX - rect.left;
+    const y = ev.clientY - rect.top;
+    return { x, y };
+  }
+
+  private eraseAt(x: number, y: number) {
+    const hit = this.findBodyAt(x, y);
+    if (hit) {
+      const group = this.getGroup(hit);
+      group.forEach((b) => Matter.Composite.remove(this.engine.world, b));
+    }
+  }
+
+  private getGroup(hit: Matter.Body): Matter.Body[] {
+    const gid = (hit as any).groupId;
+    if (gid) {
+      return Matter.Composite.allBodies(this.engine.world).filter(
+        (b) => (b as any).groupId === gid,
+      );
+    }
+    return [hit];
   }
 
   private buildWalls(w: number, h: number): Matter.Body[] {
@@ -638,7 +686,11 @@ export class PhysicsEngine {
         this.selectAnchor = {
           x,
           y,
-          bodies: group.map((b) => ({ body: b, ox: b.position.x - x, oy: b.position.y - y })),
+          bodies: group.map((b: Matter.Body) => ({
+            body: b,
+            ox: b.position.x - x,
+            oy: b.position.y - y,
+          })),
         };
       } else {
         this.selectedBodies = null;
@@ -647,14 +699,14 @@ export class PhysicsEngine {
       const hit = this.findBodyAt(x, y);
       if (hit) {
         const group = this.getGroup(hit);
-        const gcx = group.reduce((s, b) => s + b.position.x, 0) / group.length;
-        const gcy = group.reduce((s, b) => s + b.position.y, 0) / group.length;
+        const gcx = group.reduce((s: number, b: Matter.Body) => s + b.position.x, 0) / group.length;
+        const gcy = group.reduce((s: number, b: Matter.Body) => s + b.position.y, 0) / group.length;
         this.selectedBodies = group;
         this.rotateAnchor = {
           cx: gcx,
           cy: gcy,
           startAngle: Math.atan2(y - gcy, x - gcx),
-          bodies: group.map((b) => ({
+          bodies: group.map((b: Matter.Body) => ({
             body: b,
             startBodyAngle: b.angle,
             ox: b.position.x - gcx,
@@ -859,9 +911,9 @@ export class PhysicsEngine {
     Matter.Composite.add(this.engine.world, body);
   }
 
-  private applyPartImpact(body: MatterBody) {
+  private applyPartImpact(body: Matter.Body) {
     const jitter = (Math.random() - 0.5) * 0.02;
-    Body.setAngularVelocity(body, body.angularVelocity + jitter);
+    Matter.Body.setAngularVelocity(body, body.angularVelocity + jitter);
   }
 
   private findBodyAt(x: number, y: number): Matter.Body | null {
@@ -872,18 +924,6 @@ export class PhysicsEngine {
     const hit = Matter.Query.point(bodies, { x, y })[0];
     if (hit) return hit;
     return bodies.find((b) => Matter.Bounds.contains(b.bounds, { x, y })) || null;
-  }
-
-  private handleResize() {
-    const rect = this.wrapper.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.render.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-    this.render.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-    this.render.canvas.style.width = `${rect.width}px`;
-    this.render.canvas.style.height = `${rect.height}px`;
-    this.render.options.width = rect.width;
-    this.render.options.height = rect.height;
-    Render.setPixelRatio(this.render, dpr);
   }
 
   public rainBalls() {
@@ -944,11 +984,10 @@ export class PhysicsEngine {
   public destroy() {
     if (this.destroyed) return;
     this.destroyed = true;
-    this.resizeObserver?.disconnect();
     this.canvas.removeEventListener("pointerdown", this.handlePointerDown);
-    Runner.stop(this.runner);
-    Render.stop(this.render);
-    Composite.clear(this.engine.world, false, true);
-    Engine.clear(this.engine);
+    Matter.Runner.stop(this.runner);
+    Matter.Render.stop(this.render);
+    Matter.Composite.clear(this.engine.world, false, true);
+    Matter.Engine.clear(this.engine);
   }
 }
