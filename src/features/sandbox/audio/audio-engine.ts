@@ -12,7 +12,11 @@ export class AudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private compressor: DynamicsCompressorNode | null = null;
-  private readonly activeVoices = new Set<{ osc: OscillatorNode; gain: GainNode; filter: BiquadFilterNode }>();
+  private readonly activeVoices = new Set<{
+    osc: OscillatorNode;
+    gain: GainNode;
+    filter: BiquadFilterNode;
+  }>();
   private readonly pendingTones: PendingTone[] = [];
   private readonly activeBlastVoices = new Set<{ nodes: AudioNode[]; stopAt: number }>();
   private lastFlushedAt = 0;
@@ -46,7 +50,11 @@ export class AudioEngine {
     const context = this.getContext();
     if (!context) return;
     if (context.state === "suspended") {
-      try { await context.resume(); } catch { this.suspended = true; }
+      try {
+        await context.resume();
+      } catch {
+        this.suspended = true;
+      }
     }
     this.suspended = false;
     this.flushPending();
@@ -61,7 +69,10 @@ export class AudioEngine {
 
     if (context.state === "suspended") {
       this.pendingTones.push({ freq: safeFreq, vol: safeVol, type });
-      if (!this.suspended) { this.suspended = true; void this.resume(); }
+      if (!this.suspended) {
+        this.suspended = true;
+        void this.resume();
+      }
       return;
     }
 
@@ -79,7 +90,10 @@ export class AudioEngine {
   public playBlast(freq = 220, intensity = 0.6) {
     const context = this.getContext();
     if (!context || !this.masterGain) return;
-    if (context.state === "suspended") { void this.resume(); return; }
+    if (context.state === "suspended") {
+      void this.resume();
+      return;
+    }
 
     const now = context.currentTime;
     const nodes: AudioNode[] = [];
@@ -152,20 +166,27 @@ export class AudioEngine {
     for (const v of this.activeBlastVoices) {
       if (context.currentTime > v.stopAt + 0.5) {
         for (const n of v.nodes) {
-          try { (n as any).disconnect?.(); } catch {}
+          try {
+            (n as any).disconnect?.();
+          } catch {}
         }
         this.activeBlastVoices.delete(v);
       }
     }
     if (cleanupTimer) clearTimeout(cleanupTimer);
-    cleanupTimer = window.setTimeout(() => {
-      for (const v of this.activeBlastVoices) {
-        for (const n of v.nodes) {
-          try { (n as any).disconnect?.(); } catch {}
+    cleanupTimer = window.setTimeout(
+      () => {
+        for (const v of this.activeBlastVoices) {
+          for (const n of v.nodes) {
+            try {
+              (n as any).disconnect?.();
+            } catch {}
+          }
+          this.activeBlastVoices.delete(v);
         }
-        this.activeBlastVoices.delete(v);
-      }
-    }, (duration + 1) * 1000);
+      },
+      (duration + 1) * 1000,
+    );
   }
 
   private flushSoon() {
@@ -214,9 +235,15 @@ export class AudioEngine {
 
     osc.onended = () => {
       this.activeVoices.delete(voice);
-      try { osc.disconnect(); } catch {}
-      try { filter.disconnect(); } catch {}
-      try { gain.disconnect(); } catch {}
+      try {
+        osc.disconnect();
+      } catch {}
+      try {
+        filter.disconnect();
+      } catch {}
+      try {
+        gain.disconnect();
+      } catch {}
     };
 
     try {
@@ -230,15 +257,25 @@ export class AudioEngine {
   public destroy() {
     this.pendingTones.length = 0;
     for (const voice of this.activeVoices) {
-      try { voice.osc.stop(); } catch {}
-      try { voice.osc.disconnect(); } catch {}
-      try { voice.filter.disconnect(); } catch {}
-      try { voice.gain.disconnect(); } catch {}
+      try {
+        voice.osc.stop();
+      } catch {}
+      try {
+        voice.osc.disconnect();
+      } catch {}
+      try {
+        voice.filter.disconnect();
+      } catch {}
+      try {
+        voice.gain.disconnect();
+      } catch {}
     }
     this.activeVoices.clear();
     for (const v of this.activeBlastVoices) {
       for (const n of v.nodes) {
-        try { (n as any).disconnect?.(); } catch {}
+        try {
+          (n as any).disconnect?.();
+        } catch {}
       }
     }
     this.activeBlastVoices.clear();

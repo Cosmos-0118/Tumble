@@ -62,12 +62,12 @@ export class PhysicsEngine {
   private ballCountSeq = 0;
   private groupCounter = 1;
 
-const WORLD_W = 1600;
-const WORLD_H = 900;
-const BALL_RADIUS = 16;
-const BALL_MASS = 0.003;
-const MIN_SOUND_GAP = 24;
-const MIN_IMPACT_SPEED = 0.35;
+  private readonly WORLD_W = 1600;
+  private readonly WORLD_H = 900;
+  private readonly BALL_RADIUS = 16;
+  private readonly BALL_MASS = 0.003;
+  private readonly MIN_SOUND_GAP = 24;
+  private readonly MIN_IMPACT_SPEED = 0.35;
 
   private walls: Matter.Body[] = [];
   private intervalId: number | null = null;
@@ -81,9 +81,15 @@ const MIN_IMPACT_SPEED = 0.35;
     this.init();
   }
 
-  public setTool(tool: Tool) { this.currentTool = tool; }
-  public setBallType(type: BallType) { this.currentBallType = type; }
-  public setDupSize(size: number) { this.currentDupSize = size; }
+  public setTool(tool: Tool) {
+    this.currentTool = tool;
+  }
+  public setBallType(type: BallType) {
+    this.currentBallType = type;
+  }
+  public setDupSize(size: number) {
+    this.currentDupSize = size;
+  }
 
   private init() {
     const w = this.wrapper.clientWidth;
@@ -155,7 +161,13 @@ const MIN_IMPACT_SPEED = 0.35;
     ];
   }
 
-  private seedRamp(x: number, y: number, len: number, angle: number, color = "#3b4566"): Matter.Body {
+  private seedRamp(
+    x: number,
+    y: number,
+    len: number,
+    angle: number,
+    color = "#3b4566",
+  ): Matter.Body {
     return Matter.Bodies.rectangle(x, y, len, BODY_THICKNESS, {
       isStatic: true,
       angle,
@@ -183,7 +195,12 @@ const MIN_IMPACT_SPEED = 0.35;
             b.velocity.x *= factor;
             b.velocity.y *= factor;
           }
-          if (b.position.y > h + 500 || b.position.y < -500 || b.position.x < -500 || b.position.x > w + 500) {
+          if (
+            b.position.y > h + 500 ||
+            b.position.y < -500 ||
+            b.position.x < -500 ||
+            b.position.x > w + 500
+          ) {
             Matter.Composite.remove(this.engine.world, b);
           }
         }
@@ -203,9 +220,7 @@ const MIN_IMPACT_SPEED = 0.35;
         const other = ball === a ? b : a;
         const speed = Math.hypot(ball.velocity.x, ball.velocity.y);
         const impactSpeed = Math.abs(
-          Matter.Vector.magnitude(
-            Matter.Vector.sub(ball.velocity, other.velocity),
-          ),
+          Matter.Vector.magnitude(Matter.Vector.sub(ball.velocity, other.velocity)),
         );
 
         if (other.label === "duplicator-arc") {
@@ -257,7 +272,12 @@ const MIN_IMPACT_SPEED = 0.35;
           const dx = ball.position.x - other.position.x;
           const dy = ball.position.y - other.position.y;
           const m = Math.hypot(dx, dy) || 1;
-          const force = (ball as any).ballType === "perfect" ? 0.1 : (ball as any).ballType === "bouncy" ? 0.09 : 0.07;
+          const force =
+            (ball as any).ballType === "perfect"
+              ? 0.1
+              : (ball as any).ballType === "bouncy"
+                ? 0.09
+                : 0.07;
           Matter.Body.applyForce(ball, ball.position, { x: (dx / m) * force, y: (dy / m) * force });
         }
       }
@@ -386,8 +406,12 @@ const MIN_IMPACT_SPEED = 0.35;
   private triggerClusterBlast(cluster: Matter.Body[]) {
     this.lastBlastAt = performance.now();
 
-    let cx = 0, cy = 0;
-    for (const b of cluster) { cx += b.position.x; cy += b.position.y; }
+    let cx = 0,
+      cy = 0;
+    for (const b of cluster) {
+      cx += b.position.x;
+      cy += b.position.y;
+    }
     cx /= cluster.length;
     cy /= cluster.length;
 
@@ -505,7 +529,10 @@ const MIN_IMPACT_SPEED = 0.35;
       ctx.strokeStyle = t === "rotate" ? "rgba(255,209,102,0.95)" : "rgba(94,228,255,0.95)";
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 4]);
-      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      let minX = Infinity,
+        minY = Infinity,
+        maxX = -Infinity,
+        maxY = -Infinity;
       for (const b of sel) {
         minX = Math.min(minX, b.bounds.min.x);
         minY = Math.min(minY, b.bounds.min.y);
@@ -564,12 +591,14 @@ const MIN_IMPACT_SPEED = 0.35;
       label: "ball",
       render: {
         fillStyle: color,
-        strokeStyle: sType === "perfect" ? "#a6f56a" : sType === "bouncy" ? "#fff" : "rgba(255,255,255,0.4)",
+        strokeStyle:
+          sType === "perfect" ? "#a6f56a" : sType === "bouncy" ? "#fff" : "rgba(255,255,255,0.4)",
         lineWidth: sType === "normal" ? 2 : 3,
       },
     });
 
-    (ball as any).pitchIdx = (source as any).pitchIdx ?? Math.floor(Math.random() * PENTATONIC.length);
+    (ball as any).pitchIdx =
+      (source as any).pitchIdx ?? Math.floor(Math.random() * PENTATONIC.length);
     (ball as any).ballType = sType;
     (ball as any).lastDup = now;
 
@@ -707,7 +736,11 @@ const MIN_IMPACT_SPEED = 0.35;
 
     this.ballCountSeq += 1;
     const color =
-      type === "bouncy" ? "#ff6fae" : type === "perfect" ? "#ffffff" : BALL_COLORS[this.ballCountSeq % BALL_COLORS.length];
+      type === "bouncy"
+        ? "#ff6fae"
+        : type === "perfect"
+          ? "#ffffff"
+          : BALL_COLORS[this.ballCountSeq % BALL_COLORS.length];
     const radius = type === "normal" ? 10 + Math.random() * 8 : 12;
     const pitchIdx = Math.floor(Math.random() * PENTATONIC.length);
 
@@ -721,7 +754,8 @@ const MIN_IMPACT_SPEED = 0.35;
       label: "ball",
       render: {
         fillStyle: color,
-        strokeStyle: type === "perfect" ? "#a6f56a" : type === "bouncy" ? "#fff" : "rgba(255,255,255,0.4)",
+        strokeStyle:
+          type === "perfect" ? "#a6f56a" : type === "bouncy" ? "#fff" : "rgba(255,255,255,0.4)",
         lineWidth: type === "normal" ? 2 : 3,
       },
     });
@@ -809,10 +843,11 @@ const MIN_IMPACT_SPEED = 0.35;
     Matter.Composite.add(this.engine.world, bodies);
   }
 
-    ball.plugin.meta = { ...ball.plugin.meta, lastSoundAt: now };
-    const pitch = Math.max(140, Math.min(1200, 160 + impactSpeed * 180));
-    const volume = Math.max(0.01, Math.min(0.11, impactSpeed * 0.013));
-    this.options.playTone(pitch, volume, ball.plugin.meta?.ballType === "perfect" ? "triangle" : "sine");
+  public placeRamp(x1: number, y1: number, x2: number, y2: number) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    const angle = Math.atan2(dy, dx);
 
     const body = Matter.Bodies.rectangle((x1 + x2) / 2, (y1 + y2) / 2, len, BODY_THICKNESS, {
       isStatic: true,
@@ -831,7 +866,9 @@ const MIN_IMPACT_SPEED = 0.35;
 
   private findBodyAt(x: number, y: number): Matter.Body | null {
     const selectable = ["ramp", "bumper", "funnel", "spinner", "duplicator-arc"];
-    const bodies = Matter.Composite.allBodies(this.engine.world).filter((b) => selectable.includes(b.label));
+    const bodies = Matter.Composite.allBodies(this.engine.world).filter((b) =>
+      selectable.includes(b.label),
+    );
     const hit = Matter.Query.point(bodies, { x, y })[0];
     if (hit) return hit;
     return bodies.find((b) => Matter.Bounds.contains(b.bounds, { x, y })) || null;
@@ -861,7 +898,11 @@ const MIN_IMPACT_SPEED = 0.35;
         const x = Math.random() * w;
         this.ballCountSeq += 1;
         const color =
-          type === "bouncy" ? "#ff6fae" : type === "perfect" ? "#ffffff" : BALL_COLORS[this.ballCountSeq % BALL_COLORS.length];
+          type === "bouncy"
+            ? "#ff6fae"
+            : type === "perfect"
+              ? "#ffffff"
+              : BALL_COLORS[this.ballCountSeq % BALL_COLORS.length];
         const radius = type === "normal" ? 10 + Math.random() * 8 : 12;
 
         const ball = Matter.Bodies.circle(x, 20, radius, {
@@ -874,27 +915,16 @@ const MIN_IMPACT_SPEED = 0.35;
           label: "ball",
           render: {
             fillStyle: color,
-            strokeStyle: type === "perfect" ? "#a6f56a" : type === "bouncy" ? "#fff" : "rgba(255,255,255,0.4)",
+            strokeStyle:
+              type === "perfect" ? "#a6f56a" : type === "bouncy" ? "#fff" : "rgba(255,255,255,0.4)",
             lineWidth: type === "normal" ? 2 : 3,
           },
         });
-
-  public clearBalls() { for (const ball of [...this.balls]) this.removeBody(ball); }
-  public clearAll() { for (const body of [...this.parts, ...this.balls]) this.removeBody(body); }
-
-  private spawnBall(x: number, y: number) {
-    const ball = Bodies.circle(x, y, BALL_RADIUS, {
-      restitution: this.ballType === "perfect" ? 0.96 : this.ballType === "bouncy" ? 0.9 : 0.75,
-      friction: 0.01,
-      frictionAir: 0.002,
-      density: BALL_MASS,
-      render: { fillStyle: this.ballType === "perfect" ? "#a78bfa" : this.ballType === "bouncy" ? "#38bdf8" : "#f8fafc" },
-    }) as MatterBody;
-    ball.plugin.meta = { kind: "ball", ballType: this.ballType };
-    this.balls.add(ball);
-    Composite.add(this.engine.world, ball);
-    Body.setVelocity(ball, { x: (Math.random() - 0.5) * 6, y: -2 });
-    this.emitCounts();
+        (ball as any).pitchIdx = Math.floor(Math.random() * PENTATONIC.length);
+        (ball as any).ballType = type;
+        Matter.Composite.add(this.engine.world, ball);
+      }, i * 40);
+    }
   }
 
   public clearBalls() {

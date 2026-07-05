@@ -44,9 +44,15 @@ export function useSandbox() {
     };
   }, []);
 
-  useEffect(() => { physicsEngineRef.current?.setTool(tool); }, [tool]);
-  useEffect(() => { physicsEngineRef.current?.setBallType(ballType); }, [ballType]);
-  useEffect(() => { physicsEngineRef.current?.setDupSize(dupSize); }, [dupSize]);
+  useEffect(() => {
+    physicsEngineRef.current?.setTool(tool);
+  }, [tool]);
+  useEffect(() => {
+    physicsEngineRef.current?.setBallType(ballType);
+  }, [ballType]);
+  useEffect(() => {
+    physicsEngineRef.current?.setDupSize(dupSize);
+  }, [dupSize]);
 
   return {
     canvasRef,
