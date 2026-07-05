@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Tool, BallType } from "../types";
+import type { BallType, Tool } from "../types";
 import { AudioEngine } from "../audio/audio-engine";
 import { PhysicsEngine } from "../physics/physics-engine";
 
@@ -12,15 +12,12 @@ export function useSandbox() {
   const [tool, setTool] = useState<Tool>("ball");
   const [ballType, setBallType] = useState<BallType>("normal");
   const [dupSize, setDupSize] = useState(140);
-
   const [ballCount, setBallCount] = useState(0);
   const [partsCount, setPartsCount] = useState(0);
   const [showHelp, setShowHelp] = useState(true);
 
-  // Initialize simulation and engines
   useEffect(() => {
     if (!canvasRef.current || !wrapperRef.current) return;
-
     const audio = new AudioEngine();
     audioEngineRef.current = audio;
 
@@ -29,16 +26,11 @@ export function useSandbox() {
         setBallCount(balls);
         setPartsCount(parts);
       },
-      playTone: (freq, vol, type) => {
-        audio.playTone(freq, vol, type);
-      },
-      onPointerDown: () => {
-        setShowHelp(false);
-      },
+      playTone: (freq, vol, type) => audio.playTone(freq, vol, type),
+      onPointerDown: () => setShowHelp(false),
     });
-    physicsEngineRef.current = physics;
 
-    // Set initial values
+    physicsEngineRef.current = physics;
     physics.setTool(tool);
     physics.setBallType(ballType);
     physics.setDupSize(dupSize);
@@ -49,26 +41,11 @@ export function useSandbox() {
       physicsEngineRef.current = null;
       audioEngineRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync state values to PhysicsEngine
-  useEffect(() => {
-    physicsEngineRef.current?.setTool(tool);
-  }, [tool]);
-
-  useEffect(() => {
-    physicsEngineRef.current?.setBallType(ballType);
-  }, [ballType]);
-
-  useEffect(() => {
-    physicsEngineRef.current?.setDupSize(dupSize);
-  }, [dupSize]);
-
-  // Expose simulation controls
-  const rainBalls = () => physicsEngineRef.current?.rainBalls();
-  const clearBalls = () => physicsEngineRef.current?.clearBalls();
-  const clearAll = () => physicsEngineRef.current?.clearAll();
+  useEffect(() => { physicsEngineRef.current?.setTool(tool); }, [tool]);
+  useEffect(() => { physicsEngineRef.current?.setBallType(ballType); }, [ballType]);
+  useEffect(() => { physicsEngineRef.current?.setDupSize(dupSize); }, [dupSize]);
 
   return {
     canvasRef,
@@ -82,9 +59,9 @@ export function useSandbox() {
     ballCount,
     partsCount,
     showHelp,
-    rainBalls,
-    clearBalls,
-    clearAll,
+    rainBalls: () => physicsEngineRef.current?.rainBalls(),
+    clearBalls: () => physicsEngineRef.current?.clearBalls(),
+    clearAll: () => physicsEngineRef.current?.clearAll(),
   };
 }
 export type UseSandboxReturn = ReturnType<typeof useSandbox>;
