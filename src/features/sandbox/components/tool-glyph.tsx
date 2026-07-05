@@ -1,75 +1,70 @@
-import { Tool } from "../types";
+import type { Tool } from "../types";
 
-export function ToolGlyph({ id }: { id: Tool }) {
-  const common = {
-    width: 14,
-    height: 14,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 2,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-  };
+interface ToolGlyphProps {
+  id: Tool;
+}
+
+export function ToolGlyph({ id }: ToolGlyphProps) {
+  const common = "h-4 w-4 sm:h-[18px] sm:w-[18px]";
+
   switch (id) {
     case "ball":
-      return (
-        <svg {...common}>
-          <circle cx="12" cy="12" r="6" />
-        </svg>
-      );
+      return <span className={`${common} rounded-full border border-current`} />;
     case "ramp":
       return (
-        <svg {...common}>
-          <path d="M4 18 L20 8" />
+        <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M4 18L20 18L20 6" />
+          <path d="M4 18L12 10" />
         </svg>
       );
     case "bumper":
       return (
-        <svg {...common}>
-          <circle cx="12" cy="12" r="4" />
-          <circle cx="12" cy="12" r="9" />
+        <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="2">
+          <circle cx="12" cy="12" r="7" />
+          <circle cx="12" cy="12" r="2" fill="currentColor" />
         </svg>
       );
     case "funnel":
       return (
-        <svg {...common}>
-          <path d="M4 6 L12 14 L20 6" />
+        <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M4 6h16l-6 8v4l-4 2v-6L4 6z" />
         </svg>
       );
     case "spinner":
       return (
-        <svg {...common}>
-          <path d="M4 12 L20 12" />
-          <circle cx="12" cy="12" r="2" />
+        <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M12 3v18" />
+          <path d="M5.5 7.5l13 9" />
+          <path d="M18.5 7.5l-13 9" />
         </svg>
       );
     case "duplicator":
       return (
-        <svg {...common}>
-          <circle cx="12" cy="12" r="8" />
-          <path d="M9 12h6M12 9v6" />
+        <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="2">
+          <rect x="5" y="5" width="9" height="9" rx="2" />
+          <rect x="10" y="10" width="9" height="9" rx="2" />
         </svg>
       );
     case "select":
       return (
-        <svg {...common}>
-          <path d="M5 3 L5 17 L9 13 L12 20 L14 19 L11 12 L17 12 Z" />
+        <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M5 5l14 8-8 2-2 8-4-18z" />
         </svg>
       );
     case "rotate":
       return (
-        <svg {...common}>
-          <path d="M4 12a8 8 0 1 0 3-6.2" />
-          <path d="M3 3v5h5" />
+        <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M20 12a8 8 0 1 1-2.3-5.7" />
+          <path d="M20 4v6h-6" />
         </svg>
       );
     case "erase":
       return (
-        <svg {...common}>
-          <path d="M6 18 L18 6" />
-          <path d="M6 6 L18 18" />
+        <svg viewBox="0 0 24 24" className={common} fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M3 16l8-10 10 10-4 4H7l-4-4z" />
         </svg>
       );
+    default:
+      return null;
   }
 }
