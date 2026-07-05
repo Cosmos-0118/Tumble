@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import Matter from "matter-js";
 import { PENTATONIC, BALL_COLORS, MAX_BALLS } from "../constants";
 import type { BallType, Tool } from "../types";
@@ -14,8 +13,8 @@ interface BlastParticle {
   radius: number;
 }
 
-export interface PhysicsEngineOptions {
-  onCountsChange: (ballCount: number, partsCount: number) => void;
+interface PhysicsEngineOptions {
+  onCountsChange: (balls: number, parts: number) => void;
   playTone: (freq: number, vol?: number, type?: OscillatorType) => void;
   playBlast: (freq: number, intensity: number) => void;
   onPointerDown?: () => void;
@@ -63,18 +62,12 @@ export class PhysicsEngine {
   private ballCountSeq = 0;
   private groupCounter = 1;
 
-  private selectedBodies: Matter.Body[] | null = null;
-  private selectAnchor: {
-    x: number;
-    y: number;
-    bodies: { body: Matter.Body; ox: number; oy: number }[];
-  } | null = null;
-  private rotateAnchor: {
-    cx: number;
-    cy: number;
-    startAngle: number;
-    bodies: { body: Matter.Body; startBodyAngle: number; ox: number; oy: number }[];
-  } | null = null;
+const WORLD_W = 1600;
+const WORLD_H = 900;
+const BALL_RADIUS = 16;
+const BALL_MASS = 0.003;
+const MIN_SOUND_GAP = 24;
+const MIN_IMPACT_SPEED = 0.35;
 
   private walls: Matter.Body[] = [];
   private intervalId: number | null = null;
@@ -106,11 +99,11 @@ export class PhysicsEngine {
       canvas: this.canvas,
       engine: this.engine,
       options: {
-        width: w,
-        height: h,
+        width: WORLD_W,
+        height: WORLD_H,
         wireframes: false,
         background: "transparent",
-        pixelRatio: window.devicePixelRatio || 1,
+        pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
       },
     });
 
@@ -587,27 +580,7 @@ export class PhysicsEngine {
       x: source.velocity.x * 0.5 + (Math.random() - 0.5) * boostX,
       y: -Math.abs(source.velocity.y) * 0.5 - boostY,
     });
-
-    Matter.Body.setVelocity(source, {
-      x: source.velocity.x + (Math.random() - 0.5) * boostX,
-      y: Math.min(source.velocity.y - boostY * 0.8, -boostY * 0.5),
-    });
-
-    Matter.Composite.add(this.engine.world, ball);
-  }
-
-  private updateCounts() {
-    const bodies = Matter.Composite.allBodies(this.engine.world);
-    const balls = bodies.filter((b) => b.label === "ball").length;
-    const parts = bodies.filter((b) =>
-      ["ramp", "bumper", "funnel", "spinner", "duplicator-arc"].includes(b.label),
-    ).length;
-    this.options.onCountsChange(balls, parts);
-  }
-
-  private getPos(ev: PointerEvent) {
-    const r = this.canvas.getBoundingClientRect();
-    return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+    this.canvas.addEventListener("pointerdown", this.handlePointerDown);
   }
 
   private handlePointerDown = (ev: PointerEvent) => {
@@ -836,11 +809,10 @@ export class PhysicsEngine {
     Matter.Composite.add(this.engine.world, bodies);
   }
 
-  public placeRamp(x1: number, y1: number, x2: number, y2: number) {
-    const dx = x2 - x1;
-    const dy = y2 - y1;
-    const len = Math.max(40, Math.hypot(dx, dy));
-    const angle = Math.atan2(dy, dx);
+    ball.plugin.meta = { ...ball.plugin.meta, lastSoundAt: now };
+    const pitch = Math.max(140, Math.min(1200, 160 + impactSpeed * 180));
+    const volume = Math.max(0.01, Math.min(0.11, impactSpeed * 0.013));
+    this.options.playTone(pitch, volume, ball.plugin.meta?.ballType === "perfect" ? "triangle" : "sine");
 
     const body = Matter.Bodies.rectangle((x1 + x2) / 2, (y1 + y2) / 2, len, BODY_THICKNESS, {
       isStatic: true,
@@ -852,16 +824,9 @@ export class PhysicsEngine {
     Matter.Composite.add(this.engine.world, body);
   }
 
-  public eraseAt(x: number, y: number) {
-    const bodies = Matter.Composite.allBodies(this.engine.world);
-    const hit = bodies.find(
-      (b) =>
-        ["ramp", "bumper", "funnel", "spinner", "ball", "duplicator-arc"].includes(b.label) &&
-        Matter.Bounds.contains(b.bounds, { x, y }),
-    );
-    if (hit) {
-      Matter.Composite.remove(this.engine.world, hit);
-    }
+  private applyPartImpact(body: MatterBody) {
+    const jitter = (Math.random() - 0.5) * 0.02;
+    Body.setAngularVelocity(body, body.angularVelocity + jitter);
   }
 
   private findBodyAt(x: number, y: number): Matter.Body | null {
@@ -872,10 +837,16 @@ export class PhysicsEngine {
     return bodies.find((b) => Matter.Bounds.contains(b.bounds, { x, y })) || null;
   }
 
-  private getGroup(body: Matter.Body): Matter.Body[] {
-    const gid = (body as any).groupId;
-    if (gid == null) return [body];
-    return Matter.Composite.allBodies(this.engine.world).filter((b) => (b as any).groupId === gid);
+  private handleResize() {
+    const rect = this.wrapper.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.render.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    this.render.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    this.render.canvas.style.width = `${rect.width}px`;
+    this.render.canvas.style.height = `${rect.height}px`;
+    this.render.options.width = rect.width;
+    this.render.options.height = rect.height;
+    Render.setPixelRatio(this.render, dpr);
   }
 
   public rainBalls() {
@@ -908,12 +879,22 @@ export class PhysicsEngine {
           },
         });
 
-        (ball as any).pitchIdx = Math.floor(Math.random() * PENTATONIC.length);
-        (ball as any).ballType = type;
+  public clearBalls() { for (const ball of [...this.balls]) this.removeBody(ball); }
+  public clearAll() { for (const body of [...this.parts, ...this.balls]) this.removeBody(body); }
 
-        Matter.Composite.add(this.engine.world, ball);
-      }, i * 50);
-    }
+  private spawnBall(x: number, y: number) {
+    const ball = Bodies.circle(x, y, BALL_RADIUS, {
+      restitution: this.ballType === "perfect" ? 0.96 : this.ballType === "bouncy" ? 0.9 : 0.75,
+      friction: 0.01,
+      frictionAir: 0.002,
+      density: BALL_MASS,
+      render: { fillStyle: this.ballType === "perfect" ? "#a78bfa" : this.ballType === "bouncy" ? "#38bdf8" : "#f8fafc" },
+    }) as MatterBody;
+    ball.plugin.meta = { kind: "ball", ballType: this.ballType };
+    this.balls.add(ball);
+    Composite.add(this.engine.world, ball);
+    Body.setVelocity(ball, { x: (Math.random() - 0.5) * 6, y: -2 });
+    this.emitCounts();
   }
 
   public clearBalls() {
@@ -931,18 +912,13 @@ export class PhysicsEngine {
   }
 
   public destroy() {
-    if (this.intervalId) {
-      window.clearInterval(this.intervalId);
-    }
-
+    if (this.destroyed) return;
+    this.destroyed = true;
+    this.resizeObserver?.disconnect();
     this.canvas.removeEventListener("pointerdown", this.handlePointerDown);
-    this.canvas.removeEventListener("pointermove", this.handlePointerMove);
-    window.removeEventListener("pointerup", this.handlePointerUp);
-    window.removeEventListener("resize", this.handleResize);
-
-    Matter.Render.stop(this.render);
-    Matter.Runner.stop(this.runner);
-    Matter.Engine.clear(this.engine);
-    this.render.textures = {};
+    Runner.stop(this.runner);
+    Render.stop(this.render);
+    Composite.clear(this.engine.world, false, true);
+    Engine.clear(this.engine);
   }
 }

@@ -11,13 +11,13 @@ export const BALL_COLORS = ["#ff6fae", "#5ee4ff", "#ffd166", "#a6f56a", "#c39bff
 export const MAX_BALLS = 250;
 
 export const TOOLS: ToolInfo[] = [
-  { id: "ball", label: "Ball", hint: "Click to drop a ball" },
-  { id: "ramp", label: "Ramp", hint: "Click & drag a line" },
-  { id: "bumper", label: "Bumper", hint: "Springy peg" },
-  { id: "funnel", label: "Funnel", hint: "Click to place" },
-  { id: "spinner", label: "Spinner", hint: "Rotating paddle" },
-  { id: "duplicator", label: "Duplicator", hint: "Ring that clones balls" },
-  { id: "select", label: "Move", hint: "Drag to move shapes" },
-  { id: "rotate", label: "Rotate", hint: "Drag around a shape to rotate" },
-  { id: "erase", label: "Erase", hint: "Click to remove" },
+  { id: "ball", label: "Ball", hint: "Spawn balls" },
+  { id: "ramp", label: "Ramp", hint: "Place ramps" },
+  { id: "bumper", label: "Bumper", hint: "Bounce balls" },
+  { id: "funnel", label: "Funnel", hint: "Guide balls" },
+  { id: "spinner", label: "Spinner", hint: "Rotate on impact" },
+  { id: "duplicator", label: "Dup", hint: "Split balls" },
+  { id: "select", label: "Select", hint: "Select objects" },
+  { id: "rotate", label: "Rotate", hint: "Rotate objects" },
+  { id: "erase", label: "Erase", hint: "Remove objects" },
 ];
