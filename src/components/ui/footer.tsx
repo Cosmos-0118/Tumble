@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 
 export function Footer() {
   return (
-    <footer className="pointer-events-none fixed bottom-3 right-4 sm:bottom-5 sm:right-6 z-50 flex items-center gap-2.5 text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">
+    <footer className="pointer-events-none fixed right-4 top-5 sm:right-6 sm:top-5 z-50 flex items-center gap-2.5 text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">
       <Link to="/terms" className="pointer-events-auto hover:text-neutral-200 transition-colors">
         Terms
       </Link>

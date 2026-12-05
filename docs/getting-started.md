@@ -8,13 +8,9 @@ Welcome to the Tumble developer documentation. This guide explains how to config
 
 ### Installing Dependencies
 
-Make sure you have Node.js (v18+) and [Bun](https://bun.sh) (recommended) or npm installed on your local machine.
+Make sure you have Node.js (v22.12+) and npm installed on your local machine.
 
 ```bash
-# Using Bun (Recommended)
-bun install
-
-# Using npm
 npm install
 ```
 
@@ -25,8 +21,6 @@ npm install
 Start the Vite development compiler:
 
 ```bash
-bun run dev
-# or
 npm run dev
 ```
 
@@ -54,10 +48,10 @@ Always verify formatting and check for warnings before committing modifications:
 
 ```bash
 # Format the codebase
-bun run format
+npm run format
 
 # Run TypeScript compilation and ESLint code checks
-bun run lint
+npm run lint
 ```
 
 Ensure that your linters output clean runs. No warnings or errors should be present.
