@@ -25,8 +25,6 @@ const BLAST_SPEED = 30;
 const BLAST_MED_SPEED = 18;
 const BLAST_COOLDOWN = 350;
 const CORNER_PROXIMITY = 40;
-const WORLD_W = 1600;
-const WORLD_H = 900;
 const BALL_RADIUS = 16;
 const BALL_MASS = 0.003;
 const MIN_SOUND_GAP = 24;
@@ -81,10 +79,13 @@ export class PhysicsEngine {
     bodies: { body: Matter.Body; startBodyAngle: number; ox: number; oy: number }[];
   } | null = null;
   private destroyed = false;
+  private viewW = 0;
+  private viewH = 0;
 
   private walls: Matter.Body[] = [];
 
   private intervalId: number | null = null;
+  private resizeObserver: ResizeObserver | null = null;
   private lastBlastAt = 0;
   private particles: BlastParticle[] = [];
 
@@ -108,6 +109,8 @@ export class PhysicsEngine {
   private init() {
     const w = this.wrapper.clientWidth;
     const h = this.wrapper.clientHeight;
+    this.viewW = w;
+    this.viewH = h;
 
     this.engine = Matter.Engine.create({
       gravity: { x: 0, y: 1, scale: 0.0012 },
@@ -119,8 +122,8 @@ export class PhysicsEngine {
       canvas: this.canvas,
       engine: this.engine,
       options: {
-        width: WORLD_W,
-        height: WORLD_H,
+        width: w,
+        height: h,
         wireframes: false,
         background: "transparent",
         pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
@@ -156,6 +159,10 @@ export class PhysicsEngine {
     this.canvas.addEventListener("pointermove", this.handlePointerMove);
     window.addEventListener("pointerup", this.handlePointerUp);
     window.addEventListener("resize", this.handleResize);
+    if (typeof ResizeObserver !== "undefined") {
+      this.resizeObserver = new ResizeObserver(() => this.handleResize());
+      this.resizeObserver.observe(this.wrapper);
+    }
   }
 
   private updateCounts() {
@@ -767,19 +774,33 @@ export class PhysicsEngine {
   };
 
   private handleResize = () => {
+    if (this.destroyed) return;
     const w = this.wrapper.clientWidth;
     const h = this.wrapper.clientHeight;
+    if (w === this.viewW && h === this.viewH) return;
+    this.viewW = w;
+    this.viewH = h;
 
-    this.render.canvas.width = w * (window.devicePixelRatio || 1);
-    this.render.canvas.height = h * (window.devicePixelRatio || 1);
     this.render.options.width = w;
     this.render.options.height = h;
-
-    Matter.Render.setPixelRatio(this.render, window.devicePixelRatio || 1);
+    this.render.bounds.max.x = w;
+    this.render.bounds.max.y = h;
+    Matter.Render.setPixelRatio(this.render, Math.min(window.devicePixelRatio || 1, 2));
 
     this.walls.forEach((wbody) => Matter.Composite.remove(this.engine.world, wbody));
     this.walls = this.buildWalls(w, h);
     Matter.Composite.add(this.engine.world, this.walls);
+
+    // Pull anything now outside the visible area back inside.
+    const margin = 30;
+    for (const b of Matter.Composite.allBodies(this.engine.world)) {
+      if (b.label === "wall") continue;
+      const nx = Math.min(Math.max(b.position.x, margin), Math.max(margin, w - margin));
+      const ny = Math.min(Math.max(b.position.y, margin), Math.max(margin, h - margin));
+      if (nx !== b.position.x || ny !== b.position.y) {
+        Matter.Body.setPosition(b, { x: nx, y: ny });
+      }
+    }
   };
 
   public dropBall(x: number, y: number, type: BallType) {
@@ -984,6 +1005,11 @@ export class PhysicsEngine {
   public destroy() {
     if (this.destroyed) return;
     this.destroyed = true;
+    if (this.intervalId !== null) window.clearInterval(this.intervalId);
+    this.resizeObserver?.disconnect();
+    window.removeEventListener("pointerup", this.handlePointerUp);
+    window.removeEventListener("resize", this.handleResize);
+    this.canvas.removeEventListener("pointermove", this.handlePointerMove);
     this.canvas.removeEventListener("pointerdown", this.handlePointerDown);
     Matter.Runner.stop(this.runner);
     Matter.Render.stop(this.render);

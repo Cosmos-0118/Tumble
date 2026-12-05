@@ -38,5 +38,10 @@ export default tseslint.config(
       "no-empty": "off",
     },
   },
+  {
+    // TanStack route files export `Route` alongside their components by design.
+    files: ["src/routes/**/*.{ts,tsx}"],
+    rules: { "react-refresh/only-export-components": "off" },
+  },
   eslintPluginPrettier,
 );

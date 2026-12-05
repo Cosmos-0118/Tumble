@@ -19,6 +19,7 @@ export class AudioEngine {
   private readonly activeBlastVoices = new Set<{ nodes: AudioNode[]; stopAt: number }>();
   private lastFlushedAt = 0;
   private suspended = false;
+  private cleanupTimer = 0;
 
   private getContext() {
     if (typeof window === "undefined") return null;
@@ -160,7 +161,6 @@ export class AudioEngine {
     this.activeBlastVoices.add(entry);
 
     // clean up blast voices periodically
-    let cleanupTimer = 0;
     for (const v of this.activeBlastVoices) {
       if (context.currentTime > v.stopAt + 0.5) {
         for (const n of v.nodes) {
@@ -171,8 +171,8 @@ export class AudioEngine {
         this.activeBlastVoices.delete(v);
       }
     }
-    if (cleanupTimer) clearTimeout(cleanupTimer);
-    cleanupTimer = window.setTimeout(
+    if (this.cleanupTimer) clearTimeout(this.cleanupTimer);
+    this.cleanupTimer = window.setTimeout(
       () => {
         for (const v of this.activeBlastVoices) {
           for (const n of v.nodes) {

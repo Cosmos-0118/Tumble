@@ -1,13 +1,5 @@
 export type Tool =
-  | "ball"
-  | "ramp"
-  | "bumper"
-  | "funnel"
-  | "spinner"
-  | "duplicator"
-  | "select"
-  | "rotate"
-  | "erase";
+  "ball" | "ramp" | "bumper" | "funnel" | "spinner" | "duplicator" | "select" | "rotate" | "erase";
 
 export type BallType = "normal" | "bouncy" | "perfect";
 
